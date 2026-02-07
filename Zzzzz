@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Catch the Box</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  body {
+    margin: 0;
+    background: #111;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    color: white;
+    font-family: Arial, sans-serif;
+  }
+
+  #menu, #gameArea {
+    text-align: center;
+    width: 100%;
+  }
+
+  canvas {
+    background: #222;
+    border: 2px solid #00ff00;
+    max-width: 95vw;
+    touch-action: none;
+  }
+
+  button {
+    margin: 8px;
+    padding: 10px 22px;
+    font-size: 16px;
+    background: #00ff00;
+    border: none;
+    cursor: pointer;
+  }
+
+  .controls {
+    display: flex;
+    justify-content: space-around;
+    margin-top: 10px;
+  }
+
+  .control-btn {
+    width: 45%;
+    font-size: 20px;
+    padding: 12px;
+  }
+
+  .credit {
+    margin-top: 10px;
+    font-size: 14px;
+    font-weight: bold;
+    color: #00ff00;
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <h2>🎮 Catch the Box</h2>
+  <p>🏆 High Score: <span id="highScore">0</span></p>
+
+  <button onclick="startGame('easy')">Easy</button>
+  <button onclick="startGame('normal')">Normal</button>
+  <button onclick="startGame('hard')">Hard</button>
+
+  <div class="credit">Created by Indranil Officials</div>
+</div>
+
+<div id="gameArea" style="display:none;">
+  <canvas id="game" width="360" height="480"></canvas>
+
+  <!-- Mobile buttons -->
+  <div class="controls">
+    <button class="control-btn" ontouchstart="moveLeft()">⬅ LEFT</button>
+    <button class="control-btn" ontouchstart="moveRight()">RIGHT ➡</button>
+  </div>
+
+  <button onclick="restart()">Restart</button>
+
+  <div class="credit">Created by Indranil Officials</div>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const menu = document.getElementById("menu");
+const gameArea = document.getElementById("gameArea");
+const highScoreEl = document.getElementById("highScore");
+
+let basket, box, score, gameOver, speed;
+let highScore = localStorage.getItem("highScore") || 0;
+highScoreEl.textContent = highScore;
+
+function startGame(level) {
+  speed = level === "easy" ? 2.5 : level === "normal" ? 4 : 6;
+  menu.style.display = "none";
+  gameArea.style.display = "block";
+  init();
+}
+
+function init() {
+  basket = { x: 140, y: 450, width: 80, height: 12 };
+  box = { x: Math.random() * 330, y: 0, size: 20 };
+  score = 0;
+  gameOver = false;
+  requestAnimationFrame(loop);
+}
+
+function restart() {
+  gameArea.style.display = "none";
+  menu.style.display = "block";
+}
+
+// Touch drag (optional)
+canvas.addEventListener("touchmove", e => {
+  let rect = canvas.getBoundingClientRect();
+  let x = e.touches[0].clientX - rect.left;
+  basket.x = x - basket.width / 2;
+  clampBasket();
+});
+
+// Button controls
+function moveLeft() {
+  basket.x -= 20;
+  clampBasket();
+}
+
+function moveRight() {
+  basket.x += 20;
+  clampBasket();
+}
+
+function clampBasket() {
+  if (basket.x < 0) basket.x = 0;
+  if (basket.x > canvas.width - basket.width)
+    basket.x = canvas.width - basket.width;
+}
+
+function loop() {
+  if (gameOver) {
+    ctx.fillStyle = "white";
+    ctx.font = "24px Arial";
+    ctx.fillText("Game Over", 110, 210);
+    ctx.fillText("Score: " + score, 120, 250);
+
+    if (score > highScore) {
+      highScore = score;
+      localStorage.setItem("highScore", highScore);
+      highScoreEl.textContent = highScore;
+    }
+    return;
+  }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Basket
+  ctx.fillStyle = "#00ff00";
+  ctx.fillRect(basket.x, basket.y, basket.width, basket.height);
+
+  // Box
+  ctx.fillStyle = "#ff4444";
+  ctx.fillRect(box.x, box.y, box.size, box.size);
+
+  box.y += speed;
+
+  // Collision
+  if (
+    box.y + box.size >= basket.y &&
+    box.x + box.size >= basket.x &&
+    box.x <= basket.x + basket.width
+  ) {
+    score++;
+    box.y = 0;
+    box.x = Math.random() * (canvas.width - box.size);
+    speed += 0.2;
+  }
+
+  if (box.y > canvas.height) gameOver = true;
+
+  ctx.fillStyle = "white";
+  ctx.font = "14px Arial";
+  ctx.fillText("Score: " + score, 10, 20);
+
+  requestAnimationFrame(loop);
+}
+</script>
+
+</body>
+</html>
